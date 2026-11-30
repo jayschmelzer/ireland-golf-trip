@@ -40,6 +40,7 @@
   --cp-panel-strong: rgba(255, 255, 255, 0.96);
   --cp-sheen: rgba(255, 255, 255, 0.55);
   --cp-highlight: rgba(177, 31, 75, 0.12);
+  --cp-route: #5b1029;
 }
 html[data-theme="dark"] {
   color-scheme: dark;
@@ -66,6 +67,7 @@ html[data-theme="dark"] {
   --cp-panel-strong: rgba(41, 41, 41, 0.96);
   --cp-sheen: rgba(255, 255, 255, 0.04);
   --cp-highlight: rgba(253, 142, 161, 0.12);
+  --cp-route: #5b1029;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; height: 100%; }
@@ -255,7 +257,7 @@ body.menu-open #menu-backdrop {
 <div id="map"></div>
 
 <script>
-const ACCENT = getComputedStyle(document.documentElement).getPropertyValue('--cp-accent').trim();
+const ROUTE_COLOR = getComputedStyle(document.documentElement).getPropertyValue('--cp-route').trim();
 const menuButton = document.getElementById('menu-button');
 const menuClose = document.getElementById('menu-close');
 const menuBackdrop = document.getElementById('menu-backdrop');
@@ -418,14 +420,14 @@ async function drawLeg(a, b) {
     if (!j.routes || !j.routes.length) throw new Error('no route');
     const route = j.routes[0];
     const latlngs = route.geometry.coordinates.map(c => [c[1], c[0]]);
-    const line = L.polyline(latlngs, { color: ACCENT, weight: 4, opacity: 0.75 }).addTo(map);
+    const line = L.polyline(latlngs, { color: ROUTE_COLOR, weight: 5, opacity: 0.95 }).addTo(map);
     const label = `${a.name} → ${b.name}<br><b>${fmtKm(route.distance)}</b> · ${fmtMin(route.duration)} drive`;
     line.bindTooltip(label, { sticky: true });
     line.bindPopup(`<div class="popup-title">Drive leg</div><div class="popup-body">${label}</div>`);
     return { distance: route.distance, duration: route.duration };
   } catch (e) {
     // fallback: straight dashed line if routing service unavailable
-    L.polyline([a.ll, b.ll], { color: ACCENT, weight: 3, opacity: 0.4, dashArray: '6,8' }).addTo(map);
+    L.polyline([a.ll, b.ll], { color: ROUTE_COLOR, weight: 4, opacity: 0.8, dashArray: '6,8' }).addTo(map);
     return null;
   }
 }
