@@ -385,13 +385,10 @@ const days = [
 
 const map = L.map('map', { scrollWheelZoom: true, zoomControl: false }).setView([54.2, -8.4], 7);
 L.control.zoom({ position: 'bottomleft' }).addTo(map);
-const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-L.tileLayer(
-  isDark
-    ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
-    : 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
-  { attribution: '© OpenStreetMap · © CARTO', maxZoom: 19 }
-).addTo(map);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  attribution: '© OpenStreetMap contributors',
+  maxZoom: 19
+}).addTo(map);
 
 const allLL = [];
 const waypoints = [];   // primary stops (golf + hotel) in trip order
