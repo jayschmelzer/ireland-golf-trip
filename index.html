@@ -73,18 +73,76 @@ body {
   font-family: "Segoe UI", Aptos, Calibri, -apple-system, BlinkMacSystemFont, sans-serif;
   background: var(--cp-bg);
   color: var(--cp-text);
-  display: flex;
   height: 100vh;
   overflow: hidden;
 }
+#menu-button,
+#menu-close {
+  border: 1px solid var(--cp-border);
+  background: var(--cp-panel-strong);
+  color: var(--cp-text);
+  border-radius: 0.625rem;
+  cursor: pointer;
+  font: inherit;
+}
+#menu-button {
+  position: fixed;
+  top: 16px;
+  left: 16px;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  font-weight: 600;
+  box-shadow: 0 0 2px rgba(0,0,0,0.12), 0 1px 2px rgba(0,0,0,0.14);
+}
+#menu-button:hover,
+#menu-close:hover { border-color: var(--cp-accent); }
+#menu-button:focus-visible,
+#menu-close:focus-visible {
+  outline: 3px solid var(--cp-highlight);
+  outline-offset: 2px;
+}
+#menu-close {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  font-size: 1.25rem;
+}
+#menu-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1290;
+  background: var(--cp-overlay);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.2s ease, visibility 0.2s ease;
+}
 #sidebar {
-  width: 380px;
-  min-width: 380px;
-  height: 100%;
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 1300;
+  width: min(400px, calc(100vw - 32px));
   overflow-y: auto;
   background: var(--cp-bg-elevated);
   border-right: 1px solid var(--cp-border);
   padding: 20px;
+  box-shadow: var(--cp-shadow);
+  transform: translateX(-105%);
+  transition: transform 0.22s ease;
+}
+body.menu-open #sidebar { transform: translateX(0); }
+body.menu-open #menu-backdrop {
+  opacity: 1;
+  visibility: visible;
+}
+.sidebar-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 4px;
 }
 #sidebar h1 {
   font-size: 1.35rem;
@@ -139,7 +197,12 @@ body {
 }
 .pub .name { font-weight: 600; color: var(--cp-accent); }
 .pub .why { font-size: 0.78rem; color: var(--cp-text-muted); margin-top: 2px; }
-#map { flex: 1; height: 100%; }
+#map {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
 .legend {
   background: var(--cp-panel-strong);
   padding: 10px 12px;
@@ -167,23 +230,50 @@ body {
 .popup-type { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.5px; color: var(--cp-text-muted); margin-bottom: 5px; }
 .popup-body { font-size: 0.82rem; color: var(--cp-text-soft); line-height: 1.4; }
 @media (max-width: 760px) {
-  body { flex-direction: column; }
-  #sidebar { width: 100%; min-width: 0; height: 45%; }
-  #map { height: 55%; }
+  #menu-button { top: 12px; left: 12px; }
+  #sidebar {
+    width: min(360px, calc(100vw - 20px));
+    padding: 16px;
+  }
 }
 </style>
 </head>
 <body>
-<div id="sidebar">
-  <h1>🏌️ Ireland Golf Itinerary</h1>
+<button id="menu-button" type="button" aria-controls="sidebar" aria-expanded="false">
+  <span aria-hidden="true">☰</span> Itinerary
+</button>
+<div id="menu-backdrop" aria-hidden="true"></div>
+<aside id="sidebar" aria-hidden="true" aria-label="Ireland golf itinerary">
+  <div class="sidebar-header">
+    <h1>🏌️ Ireland Golf Itinerary</h1>
+    <button id="menu-close" type="button" aria-label="Close itinerary">×</button>
+  </div>
   <div class="sub">6 days along the Wild Atlantic Way · Shannon → Dublin · Jul 13–18, 2026<br>Auto-zooms to <b>today's stop</b> during the trip, or the <b>nearest stop to your location</b> if you allow location access.<br>Solid lines = real driving routes (hover for distance/time). Pins: 🟥 golf · 🟦 hotel · 🟢 pub/dinner.</div>
   <div id="total" style="font-size:0.85rem;color:var(--cp-text);background:var(--cp-accent-soft);border:1px solid var(--cp-border);border-radius:10px;padding:8px 12px;margin-bottom:16px;">🚗 Calculating driving routes…</div>
   <div id="days"></div>
-</div>
+</aside>
 <div id="map"></div>
 
 <script>
 const ACCENT = getComputedStyle(document.documentElement).getPropertyValue('--cp-accent').trim();
+const menuButton = document.getElementById('menu-button');
+const menuClose = document.getElementById('menu-close');
+const menuBackdrop = document.getElementById('menu-backdrop');
+const sidebar = document.getElementById('sidebar');
+
+function setMenu(open) {
+  document.body.classList.toggle('menu-open', open);
+  menuButton.setAttribute('aria-expanded', String(open));
+  sidebar.setAttribute('aria-hidden', String(!open));
+  if (open) menuClose.focus();
+  else menuButton.focus();
+}
+menuButton.addEventListener('click', () => setMenu(true));
+menuClose.addEventListener('click', () => setMenu(false));
+menuBackdrop.addEventListener('click', () => setMenu(false));
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && document.body.classList.contains('menu-open')) setMenu(false);
+});
 
 // icon factory
 function pin(color, glyph) {
@@ -293,7 +383,8 @@ const days = [
   }
 ];
 
-const map = L.map('map', { scrollWheelZoom: true }).setView([54.2, -8.4], 7);
+const map = L.map('map', { scrollWheelZoom: true, zoomControl: false }).setView([54.2, -8.4], 7);
+L.control.zoom({ position: 'bottomleft' }).addTo(map);
 const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
 L.tileLayer(
   isDark
@@ -393,6 +484,7 @@ days.forEach(d => {
   card.onclick = () => {
     map.flyTo(d.center, d.zoom, { duration: 0.8 });
     if (pub) setTimeout(()=>pub._marker.openPopup(), 850);
+    setMenu(false);
   };
   d._card = card;
   d._pub = pub;
@@ -422,7 +514,7 @@ function nearestDay(lat, lon){
   return best;
 }
 
-const focusCtl = L.control({ position:'topleft' });
+const focusCtl = L.control({ position:'topright' });
 let focusEl;
 focusCtl.onAdd = function(){ focusEl = L.DomUtil.create('div','legend'); focusEl.style.maxWidth='240px'; focusEl.style.display='none'; return focusEl; };
 focusCtl.addTo(map);
